@@ -359,6 +359,7 @@ export function Header() {
     : "A";
 
   const roleDisplay = isSuperAdmin ? "Super Admin" : "Admin";
+  const isStaging = process.env.NEXT_PUBLIC_APP_ENV === "staging";
 
   return (
     <>
@@ -375,6 +376,11 @@ export function Header() {
 
         {/* Right controls */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          {isStaging && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+              <span>STAGING</span>
+            </div>
+          )}
           {/* Role badge */}
           <div
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border shadow-sm"
