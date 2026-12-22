@@ -486,7 +486,9 @@ export default function OrdersPage() {
                   orders.map((order) => (
                     <tr id={`order-${order.id}`} key={order.id} className={`hover:bg-gray-50/60 transition-colors ${highlightOrderId === order.id ? "bg-amber-50 ring-1 ring-inset ring-amber-300" : ""}`}>
                       <td className="py-4 px-6 text-sm font-semibold border-b border-gray-50" style={{ color: "#102452" }}>
-                        {order.order_number || order.id.slice(0, 8)}
+                        <Link className="hover:text-red hover:underline" href={`/orders/${order.id}`}>
+                          {order.order_number || order.id.slice(0, 8)}
+                        </Link>
                       </td>
                       <td className="py-4 px-6 text-sm font-medium border-b border-gray-50" style={{ color: "#102452" }}>
                         {order.customer_id ? (

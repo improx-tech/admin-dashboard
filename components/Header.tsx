@@ -135,7 +135,7 @@ function GlobalSearch() {
               .filter(Boolean)
               .join(" · "),
             category: "Order",
-            href: `/orders`,
+            href: isSuperAdmin ? `/orders/${o.id}` : `/orders`,
           });
         });
 

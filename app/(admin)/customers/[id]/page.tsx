@@ -281,7 +281,9 @@ export default function CustomerDetailPage() {
                         filteredOrders.map((o) => (
                           <tr key={o.id} className="hover:bg-gray-50/50 border-b border-gray-50 last:border-0">
                             <td className="py-3.5 px-6 text-sm font-semibold text-navy">
-                              {o.order_number || o.id.slice(0, 8)}
+                              <Link className="hover:text-red hover:underline" href={`/orders/${o.id}`}>
+                                {o.order_number || o.id.slice(0, 8)}
+                              </Link>
                             </td>
                             <td className="py-3.5 px-6 text-xs text-gray-600">
                               {o.items?.length ? (
