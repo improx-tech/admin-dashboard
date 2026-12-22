@@ -126,6 +126,36 @@ export interface OrderItemSummary {
   line_total: number;
 }
 
+export interface OrderDetailItem {
+  product_id: string;
+  product_name: string;
+  sku: string;
+  category: string;
+  quantity: number;
+  mrp: number;
+  selling_price: number;
+  line_total: number;
+}
+
+export interface OrderDetail {
+  id: string;
+  order_number: string;
+  total: number;
+  status: string;
+  order_type: string;
+  created_at: string;
+  store_name: string;
+  delivery_slot_name: string;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    addresses: CustomerAddress[];
+  } | null;
+  items: OrderDetailItem[];
+}
+
 export interface CustomerRow {
   id: string;
   name: string;
@@ -1233,7 +1263,11 @@ export async function getOrders(
       query = query.eq("total", numericSearch);
     } else {
       const cleanOrderSearch = searchValue.replace(/^#/, "").trim();
-      query = query.ilike("order_number", `%${cleanOrderSearch}%`);
+      if (/^[0-9a-f-]{36}$/i.test(cleanOrderSearch)) {
+        query = query.eq("id", cleanOrderSearch);
+      } else {
+        query = query.ilike("order_number", `%${cleanOrderSearch}%`);
+      }
     }
   }
 
@@ -1270,6 +1304,124 @@ export async function getOrders(
       customer_id: o.customer_id,
     })),
     total: count ?? 0,
+  };
+}
+
+export async function getOrderDetail(orderIdentifier: string): Promise<OrderDetail | null> {
+  const trimmed = orderIdentifier.replace(/^#/, "").trim();
+  if (!trimmed) return null;
+
+  let query = supabase
+    .from("orders")
+    .select(
+      `
+      id,
+      order_number,
+      total,
+      status,
+      order_type,
+      created_at,
+      customer_id,
+      stores ( name ),
+      delivery_slots ( slot_name ),
+      customers (
+        id,
+        name,
+        email,
+        phone,
+        addresses ( id, line1, line2, city, state, pincode, is_default )
+      ),
+      order_items (
+        product_id,
+        quantity,
+        line_total,
+        products ( id, name, sku, mrp, selling_price, categories ( name ) )
+      )
+    `
+    );
+
+  if (/^[0-9a-f-]{36}$/i.test(trimmed)) {
+    query = query.eq("id", trimmed);
+  } else {
+    query = query.eq("order_number", trimmed);
+  }
+
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  const raw = data as unknown as {
+    id: string;
+    order_number: string;
+    total: number;
+    status: string;
+    order_type: string;
+    created_at: string;
+    customer_id: string | null;
+    stores: { name: string } | null;
+    delivery_slots: { slot_name: string } | null;
+    customers: {
+      id: string;
+      name: string;
+      email: string;
+      phone: string;
+      addresses: CustomerAddress[];
+    } | null;
+    order_items: Array<{
+      product_id: string;
+      quantity: number;
+      line_total: number;
+      products: {
+        id: string;
+        name: string;
+        sku: string;
+        mrp: number;
+        selling_price: number;
+        categories: { name: string } | null;
+      } | null;
+    }>;
+  };
+
+  return {
+    id: raw.id,
+    order_number: raw.order_number,
+    total: raw.total ?? 0,
+    status: raw.status,
+    order_type: raw.order_type,
+    created_at: raw.created_at,
+    store_name: raw.stores?.name ?? "",
+    delivery_slot_name: raw.delivery_slots?.slot_name ?? "",
+    customer: raw.customers
+      ? {
+          id: raw.customers.id,
+          name: raw.customers.name ?? "",
+          email: raw.customers.email ?? "",
+          phone: raw.customers.phone ?? "",
+          addresses: raw.customers.addresses ?? [],
+        }
+      : null,
+    items: (raw.order_items ?? []).map((item) => {
+      const quantity = item.quantity ?? 0;
+      const lineTotal = item.line_total ?? 0;
+      const catalogSellingPrice = item.products?.selling_price ?? 0;
+      const sellingPrice =
+        catalogSellingPrice > 0
+          ? catalogSellingPrice
+          : quantity > 0
+            ? Math.round((lineTotal / quantity) * 100) / 100
+            : 0;
+
+      return {
+        product_id: item.product_id,
+        product_name: item.products?.name ?? "Product",
+        sku: item.products?.sku ?? "",
+        category: item.products?.categories?.name ?? "",
+        quantity,
+        mrp: item.products?.mrp ?? 0,
+        selling_price: sellingPrice,
+        line_total: lineTotal,
+      };
+    }),
   };
 }
 
