@@ -284,11 +284,24 @@ export default function CustomerDetailPage() {
                               {o.order_number || o.id.slice(0, 8)}
                             </td>
                             <td className="py-3.5 px-6 text-xs text-gray-600">
-                              {o.items?.length ? o.items.map((item) => (
-                                <p key={item.product_id}>
-                                  {item.product_name} × {item.quantity} · ₹{item.line_total.toLocaleString("en-IN")}
-                                </p>
-                              )) : "No item details"}
+                              {o.items?.length ? (
+                                <div className="min-w-[320px] divide-y divide-gray-100">
+                                  {o.items.map((item, idx) => (
+                                    <div
+                                      key={`${item.product_id}-${idx}`}
+                                      className="grid grid-cols-[minmax(0,1fr)_3rem_4.75rem] items-center gap-3 py-1 first:pt-0 last:pb-0"
+                                    >
+                                      <span className="font-medium text-gray-700">{item.product_name}</span>
+                                      <span className="text-right text-gray-500 tabular-nums whitespace-nowrap">
+                                        × {item.quantity}
+                                      </span>
+                                      <span className="text-right font-semibold text-navy tabular-nums whitespace-nowrap">
+                                        ₹{item.line_total.toLocaleString("en-IN")}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : "No item details"}
                             </td>
                             <td className="py-3.5 px-6 text-sm font-bold text-navy">
                               ₹{o.total.toLocaleString("en-IN")}
